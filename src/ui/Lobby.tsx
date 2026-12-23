@@ -4,9 +4,9 @@ import { SlotLock } from './SlotLock';
 
 const Icon = ({ n }: { n: number }) => (
   <svg viewBox="0 0 120 80" aria-hidden="true">
-    {n === 0 && <><g fill="#fff" stroke="#990000" strokeWidth={3}><rect x={26} y={34} width={50} height={36} /><rect x={32} y={26} width={50} height={36} /><rect x={38} y={18} width={50} height={36} /></g><path d="M46 29h34M46 37h34M46 45h20" stroke="#F0B998" strokeWidth={4} /><path d="M94 8l8 6-26 36-10 4 2-10z" fill="#EC0000" /></>}
-    {n === 1 && <><path d="M18 12h64v36H44L30 60V48H18z" fill="#fff" stroke="#990000" strokeWidth={3} /><path d="M28 25h44M28 35h28" stroke="#F0B998" strokeWidth={4} /><path d="M62 38h44v26h-8v10L86 64H62z" fill="#EC0000" /></>}
-    {n === 2 && <><rect x={36} y={4} width={48} height={74} fill="#3d0000" /><rect x={41} y={9} width={38} height={69} fill="#fff" /><rect x={46} y={15} width={28} height={18} fill="#F0B998" /><circle cx={49} cy={48} r={3} /><g fill="#EC0000">{[40, 51, 62].map((y) => <rect key={y} x={62} y={y} width={26} height={6} rx={2} />)}</g></>}
+    {n === 0 && <><g fill="#fff" stroke="#8f1414" strokeWidth={3}><rect x={26} y={34} width={50} height={36} /><rect x={32} y={26} width={50} height={36} /><rect x={38} y={18} width={50} height={36} /></g><path d="M46 29h34M46 37h34M46 45h20" stroke="#F0B998" strokeWidth={4} /><path d="M94 8l8 6-26 36-10 4 2-10z" fill="#8f1414" /></>}
+    {n === 1 && <><path d="M18 12h64v36H44L30 60V48H18z" fill="#fff" stroke="#8f1414" strokeWidth={3} /><path d="M28 25h44M28 35h28" stroke="#F0B998" strokeWidth={4} /><path d="M62 38h44v26h-8v10L86 64H62z" fill="#8f1414" /></>}
+    {n === 2 && <><rect x={36} y={4} width={48} height={74} fill="#2b1712" /><rect x={41} y={9} width={38} height={69} fill="#fff" /><rect x={46} y={15} width={28} height={18} fill="#F0B998" /><circle cx={49} cy={48} r={3} /><g fill="#8f1414">{[40, 51, 62].map((y) => <rect key={y} x={62} y={y} width={26} height={6} rx={2} />)}</g></>}
   </svg>
 );
 

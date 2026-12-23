@@ -1,4 +1,4 @@
-:root{color-scheme:dark;--bg:#17131a;--panel:#221c26;--panel2:#30273a;--edge:#55485a;--ink:#FBF1EA;--dim:#cdbab4;--peach:#F0B998;--coral:#ff8d78;--red:#EC0000;--deep:#990000;--paper:#FBF1EA;--pink:#1f1418;--pdim:#6b4a42;
+:root{color-scheme:dark;--bg:#17131a;--panel:#221c26;--panel2:#30273a;--edge:#55485a;--ink:#FBF1EA;--dim:#cdbab4;--peach:#F0B998;--coral:#ff8d78;--red:#CC0000;--deep:#7a0000;--paper:#FBF1EA;--pink:#1f1418;--pdim:#6b4a42;
 --mono:"Overpass Mono",ui-monospace,Consolas,monospace;--px:"Press Start 2P",ui-monospace,monospace;--hd:"Jersey 10",Overpass,system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
@@ -13,7 +13,7 @@ fieldset{border:0;padding:0;margin:20px 0 0}legend{font-family:var(--hd);font-si
 .terminal,.lobby article,.cycle li,.caps li,.outcomes li,.artifact,.lesson,.slots li,.tray button,.profiles button,.options button,.stages button,.scene,.payoff .phone{--e:var(--edge);box-shadow:0 -4px 0 0 var(--e),0 4px 0 0 var(--e),-4px 0 0 0 var(--e),4px 0 0 0 var(--e);border:0;border-radius:0}
 
 .primary,.change,.shortcut{min-height:50px;padding:10px 20px 14px;border:0;border-radius:0;font-weight:700;color:#fff;background:var(--red);box-shadow:inset 0 -6px 0 var(--deep)}
-.primary:hover:not(:disabled){background:#ff1a1a}.primary:active:not(:disabled),.change:active:not(:disabled){transform:translateY(3px);box-shadow:inset 0 -3px 0 var(--deep)}
+.primary:hover:not(:disabled){background:#d91414}.primary:active:not(:disabled),.change:active:not(:disabled){transform:translateY(3px);box-shadow:inset 0 -3px 0 var(--deep)}
 .primary:disabled{background:var(--panel2);color:var(--dim);box-shadow:inset 0 -6px 0 #211a28}
 .change{background:var(--panel2);box-shadow:inset 0 -6px 0 #1c1622;color:var(--ink)}.change:hover:not(:disabled){background:#3d3249}.change:disabled{color:var(--dim)}
 .shortcut{background:none;box-shadow:none;border:3px dashed var(--coral);color:var(--coral);padding-block:10px}
@@ -116,3 +116,26 @@ svg text{font-family:var(--hd);font-weight:400}.exit{font-size:33px}.wall{font-s
 @media(max-width:760px){.split{grid-template-columns:minmax(0,1fr)}.left{position:static;max-height:none;overflow:visible}.tracker{grid-template-columns:repeat(2,minmax(0,1fr))}.bar h1{flex-basis:100%;order:-1}.meter{flex:1 1 140px}.outcomes li{grid-template-columns:minmax(0,1fr)}.bars div{grid-template-columns:1fr 70px}.bars div i{grid-column:1/-1;grid-row:2}}
 @media(max-width:640px){.cycle,.phases,.paths,.inout,.caps,.payoff,.setup,.split2,.lobby .tray,.padlock .tray{grid-template-columns:minmax(0,1fr)}.paths article{min-height:0}.phone{width:240px;margin-inline:auto}.report header{grid-template-columns:1fr}.total{text-align:start}.verdict>div:first-child{display:none}.verdict>div{grid-template-columns:1fr;gap:4px}.verdict span::before{content:attr(data-l) ": ";font-weight:700;color:var(--ink)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Introdução: cores claras da paleta do Santander, sem arcade. O jogo começa no corredor.
+   A fonte do Santander é proprietária: só aparece se já estiver instalada no computador. A Cabin é a substituta livre. */
+@font-face{font-family:"Titulo Intro";src:local("Santander Headline Bold"),local("Santander Headline W05 Bold"),local("SantanderHeadlineW05-Bold"),local("SantanderHeadline-Bold")}
+@font-face{font-family:"Texto Intro";font-weight:400;src:local("Santander Text"),local("Santander Text Regular"),local("Santander Text W05 Regular"),local("SantanderTextW05-Regular"),local("SantanderText-Regular")}
+@font-face{font-family:"Texto Intro";font-weight:700;src:local("Santander Text Bold"),local("Santander Text W05 Bold"),local("SantanderTextW05-Bold"),local("SantanderText-Bold")}
+.lobby{color-scheme:light;--bg:#fff;--panel:#FBF1EA;--panel2:#F5DECF;--edge:#F0B998;--ink:#2b1712;--dim:#6b4a42;--peach:#8f1414;--coral:#8f1414;--red:#8f1414;--deep:#6d0d0d;--paper:#fff;--hd:"Titulo Intro",Cabin,system-ui,sans-serif;--px:var(--hd);
+min-height:100vh;background:#fff;color:var(--ink);font-family:"Texto Intro",Cabin,system-ui,sans-serif;font-size:18px}
+.lobby h1,.lobby h2,.lobby h3,.lobby strong,.lobby .inout small,.lobby .slots b{font-weight:700;letter-spacing:0}
+.lobby header{background:#F5DECF;padding-block:clamp(32px,5vw,64px)}.lobby header small{font:700 17px/1.4 var(--hd)}.lobby h1{font-size:clamp(36px,5vw,58px);line-height:1.05;margin-top:8px}.lobby header p{font-size:20px;color:var(--ink)}
+.lobby h2{font-size:31px}.lobby h3{font-size:23px}
+.lobby article,.lobby .cycle li,.lobby .slots li,.lobby .tray button{box-shadow:0 0 0 2px var(--e);border-radius:12px;overflow:clip}
+.lobby .primary,.lobby .change{border-radius:10px;box-shadow:none;padding-block:12px}.lobby .primary:hover:not(:disabled){background:#6d0d0d}.lobby .primary:disabled{background:#F5DECF;color:var(--dim);box-shadow:none}.lobby .change:hover{background:#F0B998}.lobby .primary:active:not(:disabled),.lobby .change:active{transform:none;box-shadow:none}
+.lobby .cmd{background:#FBF1EA;color:var(--ink);border-left:0;border-radius:10px}.lobby .inout li{background:#F0B998;color:#2b1712;border-radius:8px}
+.lobby .cycle{background:#F0B998;padding-top:clamp(20px,3vw,40px)}.lobby .cycle li{--e:#fff;padding:22px}.lobby .cycle strong{font-size:25px}
+.lobby .phases li{border-top:0;border-radius:10px;padding:18px}.lobby .phases strong{font-size:22px}
+.lobby .moments button{font:700 19px/1 var(--hd);border-radius:8px}.lobby .moments .past{background:#F0B998}.lobby .moments [aria-current]{background:#8f1414;color:#fff}
+.lobby .paths .ours{background:#fff;--e:#8f1414}.lobby .paths svg{shape-rendering:auto}.lobby .paths article{min-height:240px}
+.lobby .slots strong{font-size:22px}.lobby .slots b{font-size:20px}.lobby .slots li:not(:last-child)::after{background:none;width:0;height:0;top:calc(50% - 9px);border:9px solid transparent;border-left:12px solid #F0B998;border-right:0}.lobby .slots li{overflow:visible}.lobby .slots b{border-radius:10px 10px 0 0}
+.lobby .slots .next{--e:#8f1414}.lobby .slots .full{background:#FBF1EA}.lobby .slots .ok{--e:#F0B998;background:#F0B998;color:#2b1712}.lobby .slots .ok b{background:#fff;color:#2b1712}.lobby .slots .ok em{color:#2b1712}.lobby .slots .bad{animation:none}
+.lobby .tray button{background:#FBF1EA;color:var(--ink);--e:#F0B998}.lobby .tray button:hover{background:#F5DECF;--e:#8f1414}.lobby .tray strong{font-size:22px}
+.lobby .opened{border-top-width:3px}.lobby footer{background:#FBF1EA;font-size:16px}.lobby nav{background:none}
+@media(max-width:1000px){.lobby .slots b{border-radius:10px 0 0 10px}}
