@@ -1,0 +1,73 @@
+name: Publicar
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  publicar:
+    needs: testar
+    # Sem a variável AWS_ROLE_ARN (docs/publicar.md), a esteira só testa.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.AWS_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: publicar
+      cancel-in-progress: false
+    env:
+      PILHA: escape-aidlc
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      # O build roda antes de a esteira receber acesso à AWS.
+      - run: npm ci && npm run build
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+      - name: Ler o bucket e a distribuição da pilha
+        run: |
+          saida() { aws cloudformation describe-stacks --stack-name "$PILHA" --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
+          bucket=$(saida Bucket)
+          distribuicao=$(saida DistribuicaoId)
+          endereco=$(saida EnderecoCloudFront)
+          test -n "$bucket" && test -n "$distribuicao" && test -n "$endereco"
+          { echo "BUCKET=$bucket"; echo "DISTRIBUICAO=$distribuicao"; echo "ENDERECO=$endereco"; } >> "$GITHUB_ENV"
+      - name: Subir o jogo
+        run: |
+          aws s3 cp dist/index.html "s3://$BUCKET/index.html" --content-type "text/html; charset=utf-8" --cache-control "no-cache"
+          id=$(aws cloudfront create-invalidation --distribution-id "$DISTRIBUICAO" --paths "/*" --query Invalidation.Id --output text)
+          aws cloudfront wait invalidation-completed --distribution-id "$DISTRIBUICAO" --id "$id"
+      - name: Conferir se a versão nova está no ar
+        run: |
+          curl -fsS --compressed --retry 5 --retry-delay 5 --retry-all-errors "https://$ENDERECO/" -o no-ar.html
+          cmp dist/index.html no-ar.html
+          echo "No ar em https://escape.aidlc.live e https://$ENDERECO" >> "$GITHUB_STEP_SUMMARY"

@@ -6,6 +6,10 @@ Jogo de navegador que ensina a **usar** o [AI-DLC Workflows](https://awslabs.git
 
 Abra `dist/index.html` no navegador. É um arquivo só, sem backend. O progresso fica no próprio navegador. As fontes pixeladas vão embutidas no arquivo (licença OFL). A fonte de leitura vem do Google Fonts e, sem internet, o jogo usa a do sistema.
 
+## Publicar
+
+Cada push na `main` testa o jogo e o sobe para [escape.aidlc.live](https://escape.aidlc.live), com S3 e CloudFront. A configuração inicial está em [docs/publicar.md](docs/publicar.md).
+
 ## Desenvolver
 
 ```bash

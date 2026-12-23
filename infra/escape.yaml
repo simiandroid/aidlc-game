@@ -1,0 +1,165 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Escape room do AI-DLC. S3 privado, CloudFront, certificado e a role usada pelo GitHub Actions. Crie em us-east-1.
+
+Parameters:
+  Dominio:
+    Type: String
+    Default: escape.aidlc.live
+    Description: Endereco do jogo.
+  CriarProvedorGitHub:
+    Type: String
+    Default: "sim"
+    AllowedValues: ["sim", "nao"]
+    Description: Escolha "nao" se a conta ja tem o provedor token.actions.githubusercontent.com no IAM.
+  AssuntoGitHub:
+    Type: String
+    Default: repo:simiandroid@9680019/aidlc-game@1508463916:ref:refs/heads/main
+    Description: Unica origem que pode publicar. Os numeros sao os IDs do dono e do repositorio no GitHub.
+
+Rules:
+  SomenteVirginia:
+    Assertions:
+      - Assert: !Equals [!Ref "AWS::Region", us-east-1]
+        AssertDescription: O CloudFront so aceita certificados de us-east-1 (N. Virginia). Troque a regiao no topo do console.
+
+Conditions:
+  CriarProvedor: !Equals [!Ref CriarProvedorGitHub, "sim"]
+
+Resources:
+  Site:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      VersioningConfiguration: { Status: Enabled }
+      LifecycleConfiguration:
+        Rules:
+          - Id: apagar-versoes-antigas
+            Status: Enabled
+            NoncurrentVersionExpiration: { NoncurrentDays: 30 }
+
+  SitePolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Site
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: SomenteCloudFront
+            Effect: Allow
+            Principal: { Service: cloudfront.amazonaws.com }
+            Action: s3:GetObject
+            Resource: !Sub "${Site.Arn}/*"
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Distribuicao}"
+
+  # A criacao da pilha espera aqui ate o registro de validacao existir no DNS.
+  Certificado:
+    Type: AWS::CertificateManager::Certificate
+    Properties:
+      DomainName: !Ref Dominio
+      ValidationMethod: DNS
+
+  AcessoAoSite:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub "${AWS::StackName}-site"
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  Distribuicao:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: Escape room do AI-DLC
+        Aliases: [!Ref Dominio]
+        DefaultRootObject: index.html
+        HttpVersion: http2and3
+        IPV6Enabled: true
+        PriceClass: PriceClass_All # inclui a America do Sul
+        ViewerCertificate:
+          AcmCertificateArn: !Ref Certificado
+          SslSupportMethod: sni-only
+          MinimumProtocolVersion: TLSv1.2_2021
+        Origins:
+          - Id: site
+            DomainName: !GetAtt Site.RegionalDomainName
+            OriginAccessControlId: !GetAtt AcessoAoSite.Id
+            S3OriginConfig: { OriginAccessIdentity: "" }
+        DefaultCacheBehavior:
+          TargetOriginId: site
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # Managed-CachingOptimized
+          ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03 # Managed-SecurityHeadersPolicy
+        CustomErrorResponses: # o S3 privado responde 403 para caminhos que nao existem
+          - ErrorCode: 403
+            ResponseCode: 404
+            ResponsePagePath: /index.html
+            ErrorCachingMinTTL: 10
+
+  ProvedorGitHub:
+    Type: AWS::IAM::OIDCProvider
+    Condition: CriarProvedor
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+
+  RoleDaEsteira:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: Publica o jogo a partir da branch main do repositorio.
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !If
+                - CriarProvedor
+                - !Ref ProvedorGitHub
+                - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Ref AssuntoGitHub
+      Policies:
+        - PolicyName: publicar
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub "${Site.Arn}/*"
+              - Effect: Allow
+                Action: [cloudfront:CreateInvalidation, cloudfront:GetInvalidation]
+                Resource: !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Distribuicao}"
+              - Effect: Allow
+                Action: cloudformation:DescribeStacks
+                Resource: !Ref AWS::StackId
+
+Outputs:
+  RoleArn:
+    Description: Valor da variavel AWS_ROLE_ARN no GitHub.
+    Value: !GetAtt RoleDaEsteira.Arn
+  EnderecoCloudFront:
+    Description: Valor do CNAME "escape" no Squarespace.
+    Value: !GetAtt Distribuicao.DomainName
+  Bucket:
+    Value: !Ref Site
+  DistribuicaoId:
+    Value: !Ref Distribuicao
