@@ -1,10 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LOCKED_ROOMS, MISSIONS } from '../content';
 import { B } from '../engine/balance';
-import { currentStep, defectOf, launchCommand, newRun, reduce, routeFor, scoreRun, visibleLines } from '../engine/engine';
+import { currentStep, defectOf, hoursWithoutGates, launchCommand, newRun, reduce, routeFor, scoreRun, visibleLines } from '../engine/engine';
 import { checklist, EXIT_TITLE, hoursText, toMarkdown } from '../engine/export';
 import { PHASES, PROFILES, STAGES, stageName, stageSlug } from '../engine/lifecycle';
 import type { Action, Evidence, GateStep, Level, Mission, ProfileId, Reason, Run } from '../engine/types';
+import { LESSONS } from '../content/lobby';
+import { lessonKey } from './lessonKey';
+import { Levers } from './Levers';
+import { Lobby } from './Lobby';
+import { Capabilities, Payoff, Start } from './Showcase';
 import { Door, Scene } from './Scene';
 import { loadSave, storeSave, type Save } from './storage';
 
@@ -16,42 +21,45 @@ const LEVELS: [Level, string][] = [['minimal', 'Minimal'], ['standard', 'Standar
 
 export function App({ initial }: { initial?: Save }) {
   const [save, setSave] = useState<Save>(() => initial ?? loadSave());
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(save.introDone ? null : 'saguao');
   useEffect(() => { storeSave(save); }, [save]);
   useEffect(() => { window.scrollTo(0, 0); }, [open]);
   const m = MISSIONS.find((x) => x.id === open);
   const setRun = (id: string, r: Run) => setSave((s) => {
     const best = { ...s.best };
     if (r.status === 'done') best[id] = Math.max(best[id] ?? 0, scoreRun(MISSIONS.find((x) => x.id === id)!, r).total);
-    return { runs: { ...s.runs, [id]: r }, best };
+    return { ...s, runs: { ...s.runs, [id]: r }, best };
   });
-  if (!m) return <Corridor save={save} onOpen={(id) => { if (!save.runs[id]) setRun(id, newRun(MISSIONS.find((x) => x.id === id)!)); setOpen(id); }} />;
+  if (open === 'saguao') return <Lobby onDone={() => { setSave((s) => ({ ...s, introDone: true })); setOpen(null); }} />;
+  if (!m) return <Corridor save={save} onOpen={(id) => { if (id === 'saguao') return setOpen(id); if (!save.runs[id]) setRun(id, newRun(MISSIONS.find((x) => x.id === id)!)); setOpen(id); }} />;
   const r = save.runs[m.id]!;
   const restart = () => setRun(m.id, newRun(m));
   return r.status === 'done'
     ? <Report m={m} r={r} onBack={() => setOpen(null)} onRestart={restart} />
-    : <Room m={m} r={r} act={(a) => setRun(m.id, reduce(m, r, a))} onBack={() => setOpen(null)} onRestart={restart} />;
+    : <Room lessons={!save.hideLessons} onLessons={(on) => setSave((s) => ({ ...s, hideLessons: !on }))} m={m} r={r} act={(a) => setRun(m.id, reduce(m, r, a))} onBack={() => setOpen(null)} onRestart={restart} />;
 }
 
 function Corridor({ save, onOpen }: { save: Save; onOpen: (id: string) => void }) {
   return (
     <main className="corridor">
-      <header><h1>Escape room do AI-DLC</h1><p>O prédio trava quando uma mudança anda sem aprovação de verdade. Em cada sala há um pedido de software, evidências espalhadas e uma IA que faz exatamente o que você deixar passar. Você sai conduzindo o trabalho até o fim.</p></header>
+      <header><h1>Escape room do AI-DLC</h1><p>Você trabalha com software em um banco, e o prédio trava quando uma mudança anda sem aprovação de verdade. Em cada sala há um pedido real do dia a dia, evidências espalhadas e uma IA que faz exatamente o que você deixar passar. Você sai conduzindo o trabalho até o fim.</p><button className="change" onClick={() => onOpen('saguao')}>Rever o que é o AI-DLC</button></header>
       <div className="doors">
         {MISSIONS.map((m) => { const run = save.runs[m.id]; const best = save.best[m.id]; const status = run?.status === 'playing' && run.step > 0 ? 'Continuar' : best !== undefined ? `Melhor saída: ${best}` : 'Entrar'; return (
           <button key={m.id} className="room" onClick={() => onOpen(m.id)}>
-            <svg viewBox="-14 -66 178 386" aria-hidden="true"><defs><linearGradient id="steel" x1="0" x2="1"><stop stopColor="#3b6656" /><stop offset="1" stopColor="#284a3f" /></linearGradient></defs><Door bolts={[false, false, false, false]} open={best !== undefined} /></svg>
+            <svg viewBox="-14 -66 178 386" aria-hidden="true"><defs><linearGradient id="steel" x1="0" x2="1"><stop stopColor="#fff" /><stop offset="1" stopColor="#F5DECF" /></linearGradient></defs><Door bolts={[false, false, false, false]} open={best !== undefined} /></svg>
             <span><small>{m.room}, {m.minutes}</small><strong>{m.title}</strong><em>{m.tags.join(', ')}</em><b>{status}</b></span>
           </button>
         ); })}
       </div>
+      <Capabilities done={Object.keys(save.best)} />
       <section className="sealed"><h2>Portas ainda lacradas</h2><ul>{LOCKED_ROOMS.map((l) => <li key={l.room}><strong>{l.room}: {l.title}</strong><span>{l.about}</span></li>)}</ul></section>
-      <footer>Baseado na documentação do <a href="https://awslabs.github.io/aidlc-workflows/">AI-DLC Workflows 2.12</a>. Horas, bateria e pontos são regras do jogo.</footer>
+      <Start />
+      <footer>Baseado na documentação do <a href="https://awslabs.github.io/aidlc-workflows/">AI-DLC Workflows 2.12</a>. O banco, as pessoas e as regras internas são fictícios. Horas, bateria e pontos são regras do jogo.</footer>
     </main>
   );
 }
 
-function Room({ m, r, act, onBack, onRestart }: { m: Mission; r: Run; act: (a: Action) => void; onBack: () => void; onRestart: () => void }) {
+function Room({ m, r, act, onBack, onRestart, lessons, onLessons }: { lessons: boolean; onLessons: (on: boolean) => void; m: Mission; r: Run; act: (a: Action) => void; onBack: () => void; onRestart: () => void }) {
   const step = currentStep(m, r)!;
   const [evidence, setEvidence] = useState<string | null>(null);
   const [sure, setSure] = useState(false);
@@ -79,6 +87,7 @@ function Room({ m, r, act, onBack, onRestart }: { m: Mission; r: Run; act: (a: A
         </div>
         <section className="terminal" ref={terminal} tabIndex={-1} aria-live="polite">
           {r.notice && <p className="notice">{r.notice}</p>}
+          <LessonCard id={lessonKey(step)} open={lessons} onToggle={onLessons} />
           {step.kind === 'launch' && <Launch m={m} act={act} />}
           {(step.kind === 'ask' || step.kind === 'event') && <Choices key={step.id} title={step.kind === 'ask' ? stageName(step.stage) : step.title} text={step.kind === 'ask' ? `[${step.who}] ${step.question}` : step.text} options={step.options} act={act} />}
           {step.kind === 'gate' && <Gate key={step.id} m={m} r={r} step={step} act={act} />}
@@ -89,6 +98,12 @@ function Room({ m, r, act, onBack, onRestart }: { m: Mission; r: Run; act: (a: A
       </div>
     </main>
   );
+}
+
+function LessonCard({ id, open, onToggle }: { id: string; open: boolean; onToggle: (on: boolean) => void }) {
+  const l = LESSONS[id];
+  if (!l) return null;
+  return <div className="lesson"><button aria-expanded={open} onClick={() => onToggle(!open)}><strong>{l.title}</strong><span>{open ? 'Fechar' : 'Explicar'}</span></button>{open && <><p>{l.what}</p><dl><dt>Sem IA</dt><dd>{l.noAi}</dd><dt>Só com prompt</dt><dd>{l.promptOnly}</dd></dl></>}</div>;
 }
 
 function Meter({ label, value, max, text }: { label: string; value: number; max: number; text: string }) {
@@ -115,11 +130,10 @@ function Padlock({ e, r, act }: { e: Evidence; r: Run; act: (a: Action) => void 
   const lock = e.lock!;
   const [digits, setDigits] = useState([0, 0, 0]);
   const [order, setOrder] = useState(lock.kind === 'order' ? lock.items : []);
-  const move = (i: number, by: number) => setOrder((o) => { const n = [...o]; const [x] = n.splice(i, 1); n.splice(i + by, 0, x!); return n; });
   return (
     <div className="padlock"><h2>{e.object}</h2><p>{lock.prompt}</p>
       {lock.kind === 'code' ? <div className="dials">{digits.map((d, i) => <div key={i}><button aria-label={`Aumentar dígito ${i + 1}`} onClick={() => setDigits(digits.map((x, j) => (j === i ? (x + 1) % 10 : x)))}>▲</button><output>{d}</output><button aria-label={`Diminuir dígito ${i + 1}`} onClick={() => setDigits(digits.map((x, j) => (j === i ? (x + 9) % 10 : x)))}>▼</button></div>)}</div>
-        : <ol className="levers">{order.map((x, i) => <li key={x}><span>{x}</span><button disabled={!i} aria-label={`Subir ${x}`} onClick={() => move(i, -1)}>▲</button><button disabled={i === order.length - 1} aria-label={`Descer ${x}`} onClick={() => move(i, 1)}>▼</button></li>)}</ol>}
+        : <Levers items={order} onChange={setOrder} />}
       <button className="primary" onClick={() => act({ type: 'unlock', evidence: e.id, attempt: lock.kind === 'code' ? digits.join('') : order.join('>') })}>Tentar abrir</button>
       <p className="cost">Errar gasta {B.lockMissBattery} de bateria.{r.notice.startsWith('O cadeado') ? ` ${r.notice}` : ''}</p>
     </div>
@@ -195,6 +209,7 @@ function Audit({ r }: { r: Run }) {
 
 function Report({ m, r, onBack, onRestart }: { m: Mission; r: Run; onBack: () => void; onRestart: () => void }) {
   const s = scoreRun(m, r); const md = useMemo(() => toMarkdown(m, r), [m, r]); const [copied, setCopied] = useState('');
+  const bare = hoursWithoutGates(m);
   const avoided = m.defects.filter((d) => !r.defects[d.id]);
   const copy = async () => { try { await navigator.clipboard.writeText(md); setCopied('Copiado'); } catch { setCopied('Não foi possível copiar. Selecione o texto abaixo.'); } };
   const bars: [string, number][] = [['Clareza do que foi pedido', s.clareza], ['Fidelidade ao escopo', s.escopo], ['Retrabalho evitado', s.retrabalho], ['Uso do harness', s.harness]];
@@ -203,12 +218,18 @@ function Report({ m, r, onBack, onRestart }: { m: Mission; r: Run; onBack: () =>
     <main className={`report ${s.exit}`}>
       <header><div><small>{m.room}: {m.title}</small><h1>{EXIT_TITLE[s.exit]}</h1><p>{texts[s.exit]} {hoursText(r.hours)} de {m.deadline} h, com {hoursText(r.rework)} de retrabalho.</p><div className="gate"><button className="primary" onClick={onBack}>Voltar ao corredor</button><button className="change" onClick={onRestart}>Jogar de novo</button></div></div>
         <div className="total"><strong>{s.total}</strong><span>de 100</span></div></header>
+      <Payoff m={m} r={r} />
       <section className="bars">{bars.map(([t, v]) => <div key={t}><span>{t}</span><i><b style={{ width: `${v}%` }} /></i><strong>{Math.round(v)}</strong></div>)}{(s.late > 0 || s.noise > 0) && <p>Descontos: {[s.late > 0 && `${Math.round(s.late)} por atraso`, s.noise > 0 && `${s.noise} por pedidos imprecisos`].filter(Boolean).join(' e ')}.</p>}</section>
       <section><h2>O que cada decisão custou</h2>
         <ul className="outcomes">{[...r.outcomes].sort((a, b) => b.hours - a.hours).map((o) => { const d = defectOf(m, o.defect); const good = o.how === 'na origem'; return <li key={o.defect} className={good ? 'good' : 'bad'}><div><strong>{d.title}</strong><span>{good ? 'Barrado na origem, sem retrabalho' : `Resolvido ${o.how}, ${hoursText(o.hours)}`}</span></div><div><p>{good ? `O que teria acontecido: ${d.impact}` : o.how === 'depois da entrega' ? d.impact : `Nasceu em ${stageName(d.origin)} e foi aprovado lá.`}</p><p>{d.lesson}</p></div></li>; })}
           {avoided.map((d) => <li key={d.id} className="good"><div><strong>{d.title}</strong><span>Nem chegou a acontecer</span></div><div><p>{d.lesson}</p></div></li>)}</ul></section>
+      <section className="versus"><h2>E se não houvesse portões?</h2>
+        <div className="bars">{([['Você, com o AI-DLC', r.rework], ['A mesma IA, sem ninguém barrar', bare]] as [string, number][]).map(([t, v]) => <div key={t}><span>{t}</span><i><b style={{ width: `${(100 * v) / Math.max(bare, r.rework, 1)}%` }} /></i><strong>{hoursText(v)}</strong></div>)}</div>
+        <p>{r.rework < bare ? `Suas decisões evitaram ${hoursText(bare - r.rework)} de retrabalho nesta partida.` : 'Desta vez os portões não ajudaram: aprovar sem ler, ou voltar demais, custa tanto quanto não ter portão.'} Os defeitos são os que esta sala planta sozinha, e as horas são regras do jogo, não uma medição.</p>
+        <p>Sem IA, uma pessoa atenta também evitaria muitos destes erros, mas escreveria cada artefato à mão.</p></section>
       <section className="fit"><h2>O perfil certo para esta sala</h2><p>{m.fit.why}</p>{r.notice && <p>{r.notice}</p>}<pre className="cmd">{launchCommand(m, r.config!)}</pre></section>
       <section><h2>Leve para uma sessão real</h2><ul className="check">{checklist(m, r).map((c) => <li key={c.text} className={c.missed ? 'missed' : ''}>{c.text}{c.missed && <em> Escapou nesta partida.</em>}</li>)}</ul><button className="primary" onClick={copy}>Copiar resumo em Markdown</button> <span role="status">{copied}</span><details className="audit"><summary>Ver o resumo e a auditoria</summary><textarea id="resumo" readOnly value={md} aria-label="Resumo da partida em Markdown" /></details></section>
+      <Start />
     </main>
   );
 }

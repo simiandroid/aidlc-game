@@ -27,3 +27,12 @@ export function toMarkdown(m: Mission, r: Run): string {
     ...r.audit.map((e) => `- ${hoursText(e.at)} · ${e.stage} · ${e.event} · ${e.text}`), '',
   ].join('\n');
 }
+
+const HUMAN = ['QUESTION_ANSWERED', 'DECISION_RECORDED', 'SESSION_RESUMED', 'GATE_REJECTED', 'GATE_APPROVED', 'PLAN_APPROVAL_RECORDED', 'STAGE_JUMPED'];
+/** O que a IA entregou nesta partida e quantas vezes a pessoa decidiu. */
+export function producedBy(m: Mission, r: Run): { files: string[]; decisions: number } {
+  const seen = new Set(r.audit.filter((e) => e.event === 'STAGE_AWAITING_APPROVAL').map((e) => e.text));
+  const files = m.steps.flatMap((s) => (s.kind === 'gate' && seen.has(`${s.file} aguarda você.`) ? [s.file] : []));
+  const automatic = (t: string) => t.startsWith('Etapas sem surpresa') || t.startsWith('test-results.md: tudo') || t === m.mustHave?.text;
+  return { files: [...new Set([...files, 'test-results.md'])], decisions: r.audit.filter((e) => HUMAN.includes(e.event) && !automatic(e.text)).length };
+}

@@ -82,7 +82,7 @@ export interface Mission {
   id: string;
   room: string;
   title: string;
-  theme: 'plantao' | 'loja';
+  theme: 'operacoes' | 'agencia';
   tags: string[];
   minutes: string;
   intro: string;

@@ -1,6 +1,6 @@
 # Escape room do AI-DLC
 
-Jogo de navegador que ensina a **usar** o [AI-DLC Workflows](https://awslabs.github.io/aidlc-workflows/) no dia a dia. Cada sala tem um pedido de software, evidências escondidas e uma porta cujas travas são portões de aprovação. O que você aprova sem ler volta mais adiante.
+Jogo de navegador que ensina a **usar** o [AI-DLC Workflows](https://awslabs.github.io/aidlc-workflows/) no dia a dia. As histórias se passam em um banco fictício. Cada sala tem um pedido de software, evidências escondidas e uma porta cujas travas são portões de aprovação. O que você aprova sem ler volta mais adiante.
 
 ## Jogar
 
@@ -18,13 +18,13 @@ npm run build       # gera dist/index.html
 | Pasta | O que tem |
 | --- | --- |
 | `src/engine` | Motor determinístico: `reduce(missão, partida, ação)`, pontuação, exportação e números de balanceamento (`balance.ts`) |
-| `src/content` | Uma sala por arquivo, só com dados |
+| `src/content` | Uma sala por arquivo, só com dados. `lobby.ts` tem a introdução, a comparação e as explicações por etapa; `showcase.ts`, as capacidades e os comandos para começar |
 | `src/ui` | Telas em React e cenas em SVG |
 | `tests` | Regras do motor e jogadores simulados |
 
 ## Criar uma sala
 
-1. Copie `src/content/plantao.ts` e troque evidências, defeitos e passos.
+1. Copie `src/content/pix.ts` e troque evidências, defeitos e passos.
 2. Cada defeito tem uma etapa de origem e, nas linhas dos artefatos, a versão com erro (`bad`) e a correta (`text`). Uma linha com o mesmo defeito em um artefato posterior mostra a consequência.
 3. Desenhe a posição dos objetos em `ART`, em `src/ui/Scene.tsx`, e registre a sala em `src/content/index.ts`.
 4. Rode `npm test`: os testes de conteúdo e de balanceamento valem para toda sala registrada.

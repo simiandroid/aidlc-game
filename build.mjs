@@ -11,7 +11,7 @@ const js = out.outputFiles[0].text.replace(/<\/script/g, '<\\/script');
 const html = `<!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Escape room do AI-DLC</title>
-<meta name="claude:search" content="Jogo de escape room no navegador que ensina a usar o AI-DLC Workflows no dia a dia. A pessoa explora salas ilustradas, acha evidências, abre cadeados e revisa requisitos, planos e diffs antes de aprovar cada portão. Tem duas salas jogáveis, trilha de auditoria, pontuação e checklist. Visual de prédio à noite em verde de saída de emergência.">
+<meta name="claude:search" content="Jogo de escape room no navegador que ensina a usar o AI-DLC Workflows no dia a dia. A pessoa explora salas ilustradas, acha evidências, abre cadeados e revisa requisitos, planos e diffs antes de aprovar cada portão. Tem duas salas jogáveis, trilha de auditoria, pontuação e checklist. As histórias se passam em um banco fictício, com Pix e cartão. Visual em vermelho, branco e tons de pêssego.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&family=Overpass+Mono:wght@400;600;700&display=swap">
 <style>${css}</style></head><body><div id="app"></div><script>${js}</script></body></html>
 `;

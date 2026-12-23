@@ -319,3 +319,7 @@ export function launchCommand(m: Mission, c: NonNullable<Run['config']>): string
   const flags = (c.depth !== p.depth ? ` --depth ${c.depth}` : '') + (c.tests !== p.tests ? ` --test-strategy ${c.tests}` : '');
   return `/aidlc ${c.profile}${flags} ${m.request}`;
 }
+
+/** Horas de retrabalho se tudo que a sala planta sozinha saísse sem ninguém barrar. Regra do jogo, não medida real. */
+export const hoursWithoutGates = (m: Mission): number =>
+  [...new Set(m.steps.flatMap((s) => (s.kind === 'gate' ? s.seeds : [])))].reduce((sum, id) => sum + defectOf(m, id).escapeHours, 0);

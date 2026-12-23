@@ -1,13 +1,16 @@
+import { CAPABILITIES, PAYOFF, STARTERS } from '../src/content/showcase';
 import { describe, expect, it } from 'vitest';
 import { MISSIONS } from '../src/content';
-import { loja } from '../src/content/loja';
-import { plantao } from '../src/content/plantao';
-import { currentStep, newRun, reduce } from '../src/engine/engine';
+import { cartao } from '../src/content/cartao';
+import { pix } from '../src/content/pix';
+import { LESSONS, MOMENTS, PATHS, VERDICT } from '../src/content/lobby';
+import { currentStep, hoursWithoutGates, newRun, reduce } from '../src/engine/engine';
 import { PROFILES } from '../src/engine/lifecycle';
 import type { Action, Mission } from '../src/engine/types';
+import { lessonKey } from '../src/ui/lessonKey';
 import { play, scripted } from './players';
 
-const ideal = (m: Mission) => (m === plantao ? 'bugfix' : 'classic') as 'bugfix' | 'classic';
+const ideal = (m: Mission) => (m === pix ? 'bugfix' : 'classic') as 'bugfix' | 'classic';
 const walk = (m: Mission, ...as: Action[]) => as.reduce((r, a) => reduce(m, r, a), newRun(m));
 
 it('as contagens de etapas batem com o guia oficial', () => {
@@ -37,7 +40,7 @@ describe.each(MISSIONS)('conteúdo de $id', (m) => {
     const stamp = play(m, scripted({ ...base, answer: 'pior', catches: () => false, override: true })).score;
     const vague = play(m, scripted({ ...base, catches: () => true, reason: 'generico' })).score;
     const rejectAll = play(m, scripted({ ...base, catches: () => true, falseFlags: true })).score;
-    const wrongProfile = play(m, scripted({ ...base, profile: m === plantao ? 'feature' : 'express', catches: () => true })).score;
+    const wrongProfile = play(m, scripted({ ...base, profile: m === pix ? 'feature' : 'express', catches: () => true })).score;
     console.log(m.id, JSON.stringify({ careful, half, stamp, vague, rejectAll, wrongProfile }, null, 0));
     expect(careful.total).toBeGreaterThanOrEqual(95);
     expect(half.total).toBeLessThan(careful.total - 10);
@@ -50,25 +53,40 @@ describe.each(MISSIONS)('conteúdo de $id', (m) => {
 
 it('defeito aprovado reaparece no artefato seguinte e custa mais', () => {
   const start: Action[] = [{ type: 'launch', profile: 'bugfix', depth: 'minimal', tests: 'minimal' }, { type: 'approve' }, { type: 'choose', option: 'a' }, { type: 'choose', option: 'b' }];
-  const early = walk(plantao, ...start, { type: 'flag', line: 'rf4', reason: 'escopo' }, { type: 'requestChanges' });
-  const late = walk(plantao, ...start, { type: 'approve' }, { type: 'flag', line: 'p4', reason: 'escopo' }, { type: 'requestChanges' });
+  const early = walk(pix, ...start, { type: 'flag', line: 'rf4', reason: 'escopo' }, { type: 'requestChanges' });
+  const late = walk(pix, ...start, { type: 'approve' }, { type: 'flag', line: 'p4', reason: 'escopo' }, { type: 'requestChanges' });
   expect(early.outcomes[0]).toMatchObject({ how: 'na origem', hours: 0 });
   expect(late.outcomes[0]).toMatchObject({ how: 'mais adiante', hours: 1 });
 });
 
 it('voltar para depois da origem não corrige a falha', () => {
-  let r = walk(loja, { type: 'launch', profile: 'classic', depth: 'standard', tests: 'standard' }, { type: 'choose', option: 'a' }, { type: 'choose', option: 'a' }, { type: 'approve' }, { type: 'approve' }, { type: 'approve' }, { type: 'command', text: '/aidlc --resume' }, { type: 'choose', option: 'c' }, { type: 'approve' });
-  expect(currentStep(loja, r)?.kind).toBe('test');
+  let r = walk(cartao, { type: 'launch', profile: 'classic', depth: 'standard', tests: 'standard' }, { type: 'choose', option: 'a' }, { type: 'choose', option: 'a' }, { type: 'approve' }, { type: 'approve' }, { type: 'approve' }, { type: 'command', text: '/aidlc --resume' }, { type: 'choose', option: 'c' }, { type: 'approve' });
+  expect(currentStep(cartao, r)?.kind).toBe('test');
   expect(r.testFailures).toEqual(['doisMin', 'dependencia']);
-  r = reduce(loja, r, { type: 'jumpBack', stage: '2.7' });
+  r = reduce(cartao, r, { type: 'jumpBack', stage: '2.7' });
   expect(r.testFailures).toEqual(['doisMin']);
-  r = reduce(loja, r, { type: 'jumpBack', stage: '2.3' });
+  r = reduce(cartao, r, { type: 'jumpBack', stage: '2.3' });
   expect(r.status).toBe('done');
 });
 
 it('cadeado errado gasta bateria e o certo entrega a evidência', () => {
-  let r = walk(plantao, { type: 'find', evidence: 'tecnico' }, { type: 'unlock', evidence: 'tecnico', attempt: '123' });
-  expect(r.found).toEqual([]); expect(r.battery).toBe(plantao.battery - 2);
-  r = reduce(plantao, r, { type: 'unlock', evidence: 'tecnico', attempt: '663' });
+  let r = walk(pix, { type: 'find', evidence: 'tecnico' }, { type: 'unlock', evidence: 'tecnico', attempt: '123' });
+  expect(r.found).toEqual([]); expect(r.battery).toBe(pix.battery - 2);
+  r = reduce(pix, r, { type: 'unlock', evidence: 'tecnico', attempt: '663' });
   expect(r.found).toEqual(['tecnico']);
+});
+
+it('todo passo jogável tem uma explicação', () => {
+  for (const m of MISSIONS) for (const s of m.steps) expect(LESSONS[lessonKey(s)], `${m.id}/${s.id}`).toBeTruthy();
+  for (const x of [...MOMENTS, ...VERDICT]) expect(x.paths).toHaveLength(PATHS.length);
+});
+
+it('o custo sem portões soma só o que a sala planta', () => {
+  expect(hoursWithoutGates(pix)).toBe(4 + 5 + 6 + 5 + 4);
+});
+
+it('a vitrine só promete salas que existem e o relatório conta o que a partida produziu', () => {
+  for (const c of CAPABILITIES) for (const id of c.seenIn) expect(MISSIONS.some((m) => m.id === id)).toBe(true);
+  for (const m of MISSIONS) expect(PAYOFF[m.id]).toBeTruthy();
+  for (const s of STARTERS) expect(Object.keys(PROFILES)).toContain(s.cmd.split(' ')[1]);
 });
