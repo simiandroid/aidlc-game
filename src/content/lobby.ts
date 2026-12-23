@@ -5,7 +5,20 @@ export const CYCLE = [
   { title: 'Você decide', text: 'No portão, você aprova ou pede mudanças. Sem isso, a etapa não avança.' },
   { title: 'Fica registrado', text: 'Pergunta, resposta e aprovação vão para o disco, e a próxima etapa parte daí.' },
 ];
-export const CYCLE_SHUFFLED = ['Você decide', 'Fica registrado', 'A IA pergunta', 'A IA produz'];
+/** Peças da fechadura do saguão: o mesmo ciclo contado com o pedido do limite do cartão. */
+export const CYCLE_PIECES = [
+  { id: 'Você decide', text: 'Você lê o requisito de 80% e aprova.' },
+  { id: 'Fica registrado', text: 'O requisito e a sua aprovação vão para a auditoria.' },
+  { id: 'A IA pergunta', text: '"Aviso o cliente com 80% ou com 90% do limite?"' },
+  { id: 'A IA produz', text: 'Com a sua resposta, ela escreve: "Avisar com 80% do limite".' },
+];
+/** Explica por que a peça não entra na posição tentada (0 = primeira). */
+export function cycleWhy(piece: string, position: number): string {
+  if (piece === 'A IA pergunta') return 'Tarde demais. A IA precisa saber se é 80% ou 90% antes de escrever qualquer coisa.';
+  if (piece === 'A IA produz') return position === 0 ? 'Cedo demais. Ninguém respondeu ainda se é 80% ou 90%, e a IA teria de adivinhar.' : 'Tarde demais. Você só consegue decidir sobre um requisito que já foi escrito.';
+  if (piece === 'Você decide') return position === 3 ? 'Tarde demais. A aprovação precisa acontecer antes de ser registrada.' : 'Cedo demais. A IA ainda não escreveu nada para você aprovar.';
+  return 'Cedo demais. Ainda não existe uma aprovação para registrar.';
+}
 
 export const PHASE_NOTES = [
   ['Initialization', 'Prepara a pasta de trabalho e reconhece o projeto. Roda sozinha.'],

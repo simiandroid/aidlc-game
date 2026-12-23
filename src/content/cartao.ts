@@ -42,7 +42,12 @@ export const cartao: Mission = {
       'Situação da compra: arquivo da processadora do cartão, a cada 30 minutos. É a única fonte aprovada.',
       'Acesso interno: login corporativo, grupo analista-disputas.',
       'Nome, CPF, e-mail e número do cartão nunca vão para o log. Use o protocolo.',
-    ], lock: { kind: 'order', prompt: 'Quatro alavancas. Coloque a jornada da contestação na ordem em que acontece.', items: ['Decidir no painel', 'Enviar o aviso', 'Contestar a compra', 'Gerar o protocolo'], answer: ['Contestar a compra', 'Gerar o protocolo', 'Enviar o aviso', 'Decidir no painel'], hint: 'A jornada está na visão do produto.' } },
+    ], lock: { kind: 'order', prompt: 'Coloque a jornada da contestação na ordem em que acontece.', items: ['Decidir no painel', 'Enviar o aviso', 'Contestar a compra', 'Gerar o protocolo'], answer: ['Contestar a compra', 'Gerar o protocolo', 'Enviar o aviso', 'Decidir no painel'], hint: 'A jornada está na visão do produto.', why: {
+      'Contestar a compra': 'É o cliente quem começa. Sem a contestação, não existe caso.',
+      'Gerar o protocolo': 'O protocolo nasce da contestação, e o aviso precisa dele.',
+      'Enviar o aviso': 'O e-mail leva o protocolo e sai antes de o analista trabalhar no caso.',
+      'Decidir no painel': 'A decisão fecha a jornada. O caso já precisa existir, e o cliente já foi avisado.',
+    } } },
   ],
   defects: [
     { id: 'doisMin', title: 'Promessa que a fonte de dados não cumpre', dim: 'clareza', origin: '2.3', accepts: ['contradiz'], exposedBy: 'standard', escapeHours: 6,

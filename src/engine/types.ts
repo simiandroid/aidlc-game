@@ -16,8 +16,8 @@ export interface Evidence {
 }
 
 export type Lock =
-  | { kind: 'code'; prompt: string; answer: string; hint: string }
-  | { kind: 'order'; prompt: string; items: string[]; answer: string[]; hint: string };
+  | { kind: 'code'; prompt: string; answer: string; hint: string; /** Um por dígito: o que ele conta e onde conferir. */ parts: { label: string; hint: string }[] }
+  | { kind: 'order'; prompt: string; items: string[]; answer: string[]; hint: string; /** Dica de cada item quando fica fora do lugar. */ why: Record<string, string> };
 
 export interface Defect {
   id: string;

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { CYCLE, CYCLE_SHUFFLED, MOMENTS, PATHS, PHASE_NOTES, REQUEST, VERDICT } from '../content/lobby';
-import { Levers } from './Levers';
+import { CYCLE, CYCLE_PIECES, cycleWhy, MOMENTS, PATHS, PHASE_NOTES, REQUEST, VERDICT } from '../content/lobby';
+import { SlotLock } from './SlotLock';
 
 const Icon = ({ n }: { n: number }) => (
   <svg viewBox="0 0 120 80" aria-hidden="true">
@@ -13,19 +13,18 @@ const Icon = ({ n }: { n: number }) => (
 export function Lobby({ onDone }: { onDone: () => void }) {
   const [page, setPage] = useState(0);
   const [moment, setMoment] = useState(0);
-  const [order, setOrder] = useState(CYCLE_SHUFFLED);
-  const [result, setResult] = useState<'' | 'errou' | 'abriu'>('');
+  const [opened, setOpened] = useState(false);
   const head = useRef<HTMLHeadingElement>(null);
   const first = useRef(true);
   useEffect(() => { if (first.current) { first.current = false; return; } window.scrollTo(0, 0); head.current?.focus({ preventScroll: true }); }, [page]);
   const last = moment === MOMENTS.length - 1;
-  const titles = ['Antes de entrar, entenda a fechadura', 'O mesmo pedido, três caminhos', 'Monte o ciclo e abra o corredor'];
+  const titles = ['Antes de entrar, entenda a fechadura', 'O mesmo pedido, três caminhos', 'Abra a porta do corredor'];
   return (
     <main className="lobby">
       <header><small>Saguão, 2 a 3 min</small><h1 ref={head} tabIndex={-1}>{titles[page]}</h1>
         {page === 0 && <p>AI-DLC é a sigla em inglês para ciclo de vida de desenvolvimento guiado por IA. A IA faz a maior parte do trabalho, em etapas, e as decisões continuam com as pessoas. Ele roda dentro do harness que você já usa, como Claude Code, Kiro, Codex, Cursor ou GitHub Copilot.</p>}
         {page === 1 && <p>Um banco pediu: <strong>{REQUEST}</strong> Avance os momentos e compare o que acontece em cada forma de trabalhar.</p>}
-        {page === 2 && <p>As portas deste prédio seguem uma ordem. Coloque as quatro partes do ciclo na sequência em que acontecem em cada etapa.</p>}
+        {page === 2 && <p>A fechadura abre quando os quatro passos de uma etapa ficam na ordem em que acontecem. O pedido é o mesmo: <strong>{REQUEST}</strong></p>}
       </header>
       {page === 0 && <>
         <section className="inout"><div><small>Entra uma frase</small><pre className="cmd">/aidlc Avisar o cliente quando o limite do cartão estiver acabando</pre></div><div><small>Sai uma entrega que você consegue explicar</small><ul>{['Requisitos', 'Desenho', 'Plano aprovado', 'Código', 'Testes', 'Plano de deploy', 'Auditoria'].map((x) => <li key={x}>{x}</li>)}</ul></div></section>
@@ -48,14 +47,14 @@ export function Lobby({ onDone }: { onDone: () => void }) {
         </>}
       </section>}
       {page === 2 && <section className="cyclelock">
-        <Levers items={order} onChange={(o) => { setOrder(o); setResult(''); }} />
-        {result === 'abriu' ? <div className="opened" role="status"><h2>Porta aberta</h2><p>É isso que você vai repetir em cada sala. Atrás de cada porta, a IA constrói uma entrega para o banco, e o resultado depende das suas decisões.</p><button className="primary" onClick={onDone}>Entrar no corredor</button></div>
-          : <><button className="primary" onClick={() => setResult(order.join() === CYCLE.map((c) => c.title).join() ? 'abriu' : 'errou')}>Tentar abrir</button>{result === 'errou' && <p role="status">Ainda não. Pense no que a IA precisa saber antes de produzir, e no que só pode ser registrado depois da sua decisão.</p>}</>}
+        {!opened && <p className="howto">Toque nas peças na ordem certa. O que acontece primeiro? E depois?</p>}
+        <SlotLock pieces={CYCLE_PIECES} answer={CYCLE.map((c) => c.title)} why={cycleWhy} onTry={(_, ok) => setOpened(ok)} />
+        {opened && <div className="opened"><h2>Porta aberta</h2><p>É isso que você vai repetir em cada sala. Atrás de cada porta, a IA constrói uma entrega para o banco, e o resultado depende das suas decisões.</p><button className="primary" onClick={onDone}>Entrar no corredor</button></div>}
       </section>}
       <nav>{page > 0 && <button className="change" onClick={() => setPage(page - 1)}>Voltar</button>}
         {page === 0 && <button className="primary" onClick={() => setPage(1)}>Comparar com o jeito atual</button>}
         {page === 1 && last && <button className="primary" onClick={() => setPage(2)}>Ir para a fechadura</button>}
-        {result !== 'abriu' && <button className="link" onClick={onDone}>Pular para o corredor</button>}</nav>
+        {!opened && <button className="link" onClick={onDone}>Pular para o corredor</button>}</nav>
       <footer>Fontes: <a href="https://aws.amazon.com/blogs/devops/ai-driven-development-life-cycle/">artigo da AWS sobre o AI-DLC</a> e <a href="https://awslabs.github.io/aidlc-workflows/">documentação do AI-DLC Workflows</a>. O caso do limite do cartão é um exemplo inventado.</footer>
     </main>
   );

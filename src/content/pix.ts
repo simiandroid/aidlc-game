@@ -38,7 +38,11 @@ export const pix: Mission = {
       'Movimento de dinheiro: a chave e o débito são gravados na mesma transação do banco de dados.',
       'PixService também é usado pelo Pix agendado.',
       'Deploy: canário de 5% por 30 minutos, com rollback automático. Sem deploy em dia de pagamento de salário.',
-    ], lock: { kind: 'code', answer: '663', prompt: 'Três dígitos: quantas etapas tem o perfil feito para este incidente, quantos portões ele abre e quantas etapas rodam sozinhas antes.', hint: 'O cartaz na parede tem os três números.' } },
+    ], lock: { kind: 'code', answer: '663', prompt: 'Três dígitos: quantas etapas tem o perfil feito para este incidente, quantos portões ele abre e quantas etapas rodam sozinhas antes.', hint: 'O cartaz na parede tem os três números.', parts: [
+      { label: 'Etapas do perfil', hint: 'Procure no cartaz o perfil para defeito conhecido e veja quantas etapas ele tem.' },
+      { label: 'Portões', hint: 'Cada etapa desse perfil termina em um portão de aprovação.' },
+      { label: 'Rodam sozinhas', hint: 'São as etapas da Initialization. O fim do cartaz diz quantas.' },
+    ] } },
   ],
   defects: [
     { id: 'erroRepetido', title: 'Erro no lugar do comprovante', dim: 'clareza', origin: '2.3', accepts: ['contradiz'], exposedBy: 'standard', escapeHours: 4,

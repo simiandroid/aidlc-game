@@ -7,7 +7,7 @@ import type { Mission, Run } from '../engine/types';
 export function Capabilities({ done }: { done: string[] }) {
   const seen = CAPABILITIES.filter((c) => c.seenIn.some((id) => done.includes(id))).length;
   return (
-    <section className="wall"><h2>Do que o AI-DLC é capaz</h2>
+    <section className="showcase"><h2>Do que o AI-DLC é capaz</h2>
       <p>{seen === 0 ? 'Cada item acende quando você vê acontecer em uma sala.' : seen < CAPABILITIES.length ? `Você já viu ${seen} de ${CAPABILITIES.length} acontecerem. O resto está atrás da outra porta.` : 'Você viu tudo isto acontecer, e tomou as decisões.'}</p>
       <ul className="caps">{CAPABILITIES.map((c) => { const on = c.seenIn.some((id) => done.includes(id)); return <li key={c.title} className={on ? 'on' : ''}><strong>{c.title}</strong><span>{c.text}</span><em>{on ? 'Você viu acontecer' : `Veja na ${c.seenIn.map((id) => (id === 'pix' ? 'sala 1' : 'sala 2')).join(' ou na ')}`}</em></li>; })}</ul>
       <h3>E também, fora destas salas</h3><ul className="beyond">{BEYOND.map((b) => <li key={b}>{b}</li>)}</ul>

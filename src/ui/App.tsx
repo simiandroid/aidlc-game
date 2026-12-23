@@ -4,11 +4,11 @@ import { B } from '../engine/balance';
 import { currentStep, defectOf, hoursWithoutGates, launchCommand, newRun, reduce, routeFor, scoreRun, visibleLines } from '../engine/engine';
 import { checklist, EXIT_TITLE, hoursText, toMarkdown } from '../engine/export';
 import { PHASES, PROFILES, STAGES, stageName, stageSlug } from '../engine/lifecycle';
-import type { Action, Evidence, GateStep, Level, Mission, ProfileId, Reason, Run } from '../engine/types';
+import type { Action, Evidence, Lock, GateStep, Level, Mission, ProfileId, Reason, Run } from '../engine/types';
 import { LESSONS } from '../content/lobby';
 import { lessonKey } from './lessonKey';
-import { Levers } from './Levers';
 import { Lobby } from './Lobby';
+import { SlotLock } from './SlotLock';
 import { Capabilities, Payoff, Start } from './Showcase';
 import { Door, Scene } from './Scene';
 import { loadSave, storeSave, type Save } from './storage';
@@ -46,7 +46,7 @@ function Corridor({ save, onOpen }: { save: Save; onOpen: (id: string) => void }
       <div className="doors">
         {MISSIONS.map((m) => { const run = save.runs[m.id]; const best = save.best[m.id]; const status = run?.status === 'playing' && run.step > 0 ? 'Continuar' : best !== undefined ? `Melhor saída: ${best}` : 'Entrar'; return (
           <button key={m.id} className="room" onClick={() => onOpen(m.id)}>
-            <svg viewBox="-14 -66 178 386" aria-hidden="true"><defs><linearGradient id="steel" x1="0" x2="1"><stop stopColor="#fff" /><stop offset="1" stopColor="#F5DECF" /></linearGradient></defs><Door bolts={[false, false, false, false]} open={best !== undefined} /></svg>
+            <svg viewBox="-14 -66 178 386" aria-hidden="true"><defs><linearGradient id="steel" x1="0" x2="1"><stop offset=".34" stopColor="#fff" /><stop offset=".34" stopColor="#FBF1EA" /><stop offset=".7" stopColor="#FBF1EA" /><stop offset=".7" stopColor="#F5DECF" /></linearGradient></defs><Door bolts={[false, false, false, false]} open={best !== undefined} /></svg>
             <span><small>{m.room}, {m.minutes}</small><strong>{m.title}</strong><em>{m.tags.join(', ')}</em><b>{status}</b></span>
           </button>
         ); })}
@@ -128,16 +128,27 @@ function Tracker({ m, r }: { m: Mission; r: Run }) {
 
 function Padlock({ e, r, act }: { e: Evidence; r: Run; act: (a: Action) => void }) {
   const lock = e.lock!;
-  const [digits, setDigits] = useState([0, 0, 0]);
-  const [order, setOrder] = useState(lock.kind === 'order' ? lock.items : []);
+  const attempt = (text: string) => act({ type: 'unlock', evidence: e.id, attempt: text });
   return (
     <div className="padlock"><h2>{e.object}</h2><p>{lock.prompt}</p>
-      {lock.kind === 'code' ? <div className="dials">{digits.map((d, i) => <div key={i}><button aria-label={`Aumentar dígito ${i + 1}`} onClick={() => setDigits(digits.map((x, j) => (j === i ? (x + 1) % 10 : x)))}>▲</button><output>{d}</output><button aria-label={`Diminuir dígito ${i + 1}`} onClick={() => setDigits(digits.map((x, j) => (j === i ? (x + 9) % 10 : x)))}>▼</button></div>)}</div>
-        : <Levers items={order} onChange={setOrder} />}
-      <button className="primary" onClick={() => act({ type: 'unlock', evidence: e.id, attempt: lock.kind === 'code' ? digits.join('') : order.join('>') })}>Tentar abrir</button>
-      <p className="cost">Errar gasta {B.lockMissBattery} de bateria.{r.notice.startsWith('O cadeado') ? ` ${r.notice}` : ''}</p>
+      {lock.kind === 'code' ? <Dials lock={lock} onTry={attempt} />
+        : <SlotLock pieces={lock.items.map((id) => ({ id }))} answer={lock.answer} why={(p) => lock.why[p]!} onTry={(o) => attempt(o.join('>'))} />}
+      <p className="cost">{lock.hint} Errar gasta {B.lockMissBattery} de bateria, e restam {Math.max(0, Math.floor(r.battery))}.</p>
     </div>
   );
+}
+
+function Dials({ lock, onTry }: { lock: Extract<Lock, { kind: 'code' }>; onTry: (text: string) => void }) {
+  const [digits, setDigits] = useState(lock.parts.map(() => 0));
+  /** Resultado do último teste em cada dígito; some quando o dígito muda. */
+  const [marks, setMarks] = useState<(boolean | null)[]>(lock.parts.map(() => null));
+  const turn = (i: number, by: number) => { setDigits(digits.map((x, j) => (j === i ? (x + by) % 10 : x))); setMarks(marks.map((x, j) => (j === i ? null : x))); };
+  const test = () => { setMarks(digits.map((d, i) => String(d) === lock.answer[i])); onTry(digits.join('')); };
+  return <>
+    <div className="dials">{lock.parts.map((p, i) => <div key={p.label} className={marks[i] === null ? '' : marks[i] ? 'ok' : 'bad'}><b>{p.label}</b><button aria-label={`Aumentar dígito ${i + 1}`} onClick={() => turn(i, 1)}>▲</button><output>{digits[i]}</output><button aria-label={`Diminuir dígito ${i + 1}`} onClick={() => turn(i, 9)}>▼</button><em>{marks[i] === null ? '' : marks[i] ? '✓ Certo' : '✗ Errado'}</em></div>)}</div>
+    <ul className="dialhints" role="status">{lock.parts.map((p, i) => marks[i] === false && <li key={p.label}><strong>{p.label}:</strong> {p.hint}</li>)}</ul>
+    <button className="primary" onClick={test}>Testar o cadeado</button>
+  </>;
 }
 
 function Launch({ m, act }: { m: Mission; act: (a: Action) => void }) {
