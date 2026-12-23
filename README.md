@@ -1,0 +1,34 @@
+# Escape room do AI-DLC
+
+Jogo de navegador que ensina a **usar** o [AI-DLC Workflows](https://awslabs.github.io/aidlc-workflows/) no dia a dia. Cada sala tem um pedido de software, evidências escondidas e uma porta cujas travas são portões de aprovação. O que você aprova sem ler volta mais adiante.
+
+## Jogar
+
+Abra `dist/index.html` no navegador. É um arquivo só, sem backend. O progresso fica no próprio navegador. As fontes vêm do Google Fonts e, sem internet, o jogo usa as do sistema.
+
+## Desenvolver
+
+```bash
+npm install
+npm test            # motor, conteúdo e balanceamento
+npm run typecheck
+npm run build       # gera dist/index.html
+```
+
+| Pasta | O que tem |
+| --- | --- |
+| `src/engine` | Motor determinístico: `reduce(missão, partida, ação)`, pontuação, exportação e números de balanceamento (`balance.ts`) |
+| `src/content` | Uma sala por arquivo, só com dados |
+| `src/ui` | Telas em React e cenas em SVG |
+| `tests` | Regras do motor e jogadores simulados |
+
+## Criar uma sala
+
+1. Copie `src/content/plantao.ts` e troque evidências, defeitos e passos.
+2. Cada defeito tem uma etapa de origem e, nas linhas dos artefatos, a versão com erro (`bad`) e a correta (`text`). Uma linha com o mesmo defeito em um artefato posterior mostra a consequência.
+3. Desenhe a posição dos objetos em `ART`, em `src/ui/Scene.tsx`, e registre a sala em `src/content/index.ts`.
+4. Rode `npm test`: os testes de conteúdo e de balanceamento valem para toda sala registrada.
+
+## O que é do AI-DLC e o que é do jogo
+
+Fases, etapas, perfis, comandos, estados e a maioria dos eventos de auditoria seguem a documentação da versão 2.12. O evento `INCIDENTE`, as horas, a bateria e os pontos são do jogo. Etapas sem surpresa são aprovadas em grupo para a partida caber em poucos minutos; no AI-DLC cada uma tem seu portão.
